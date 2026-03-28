@@ -1,0 +1,284 @@
+import { useEffect, useRef, useState } from 'react'
+import { useCreateTask } from '../api/tasks'
+import { useUsers } from '../api/users'
+import { useLabels } from '../api/labels'
+import type { Task, CreateTaskInput } from '../types'
+
+interface TaskModalProps {
+  onClose: () => void
+}
+
+const STATUS_OPTIONS: { value: Task['status']; label: string }[] = [
+  { value: 'todo', label: 'To Do' },
+  { value: 'in_progress', label: 'In Progress' },
+  { value: 'in_review', label: 'In Review' },
+  { value: 'done', label: 'Done' },
+]
+
+const PRIORITY_OPTIONS: { value: Task['priority']; label: string }[] = [
+  { value: 'urgent', label: 'Urgent' },
+  { value: 'high', label: 'High' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'low', label: 'Low' },
+]
+
+export function TaskModal({ onClose }: TaskModalProps) {
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [status, setStatus] = useState<Task['status']>('todo')
+  const [priority, setPriority] = useState<Task['priority']>('medium')
+  const [assigneeId, setAssigneeId] = useState<number | null>(null)
+  const [selectedLabelIds, setSelectedLabelIds] = useState<number[]>([])
+  const [titleError, setTitleError] = useState('')
+
+  const titleRef = useRef<HTMLInputElement>(null)
+  const { data: users = [] } = useUsers()
+  const { data: labels = [] } = useLabels()
+  const createTask = useCreateTask()
+
+  useEffect(() => {
+    titleRef.current?.focus()
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+
+  function toggleLabel(id: number) {
+    setSelectedLabelIds((prev) =>
+      prev.includes(id) ? prev.filter((l) => l !== id) : [...prev, id]
+    )
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!title.trim()) {
+      setTitleError('Title is required')
+      titleRef.current?.focus()
+      return
+    }
+    const input: CreateTaskInput = {
+      title: title.trim(),
+      description: description.trim() || undefined,
+      status,
+      priority,
+      assignee_id: assigneeId,
+      label_ids: selectedLabelIds,
+    }
+    await createTask.mutateAsync(input)
+    onClose()
+  }
+
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        background: 'rgba(0,0,0,0.4)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 1000,
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div
+        style={{
+          background: 'var(--color-surface)',
+          borderRadius: '8px',
+          padding: '24px',
+          width: '480px',
+          maxWidth: '95vw',
+          maxHeight: '90vh',
+          overflowY: 'auto',
+          boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '20px',
+          }}
+        >
+          <h2 style={{ fontSize: '16px', fontWeight: 600 }}>New Task</h2>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              fontSize: '20px',
+              color: 'var(--color-text-muted)',
+              lineHeight: 1,
+              padding: '2px 6px',
+            }}
+          >
+            ×
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} noValidate>
+          <Field label="Title" required>
+            <input
+              ref={titleRef}
+              type="text"
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value)
+                if (e.target.value.trim()) setTitleError('')
+              }}
+              placeholder="Task title"
+              style={inputStyle(!!titleError)}
+            />
+            {titleError && (
+              <span style={{ color: '#ef4444', fontSize: '12px', marginTop: '4px', display: 'block' }}>
+                {titleError}
+              </span>
+            )}
+          </Field>
+
+          <Field label="Description">
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Optional description"
+              rows={3}
+              style={{ ...inputStyle(false), resize: 'vertical' }}
+            />
+          </Field>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <Field label="Status">
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value as Task['status'])}
+                style={inputStyle(false)}
+              >
+                {STATUS_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </Field>
+
+            <Field label="Priority">
+              <select
+                value={priority}
+                onChange={(e) => setPriority(e.target.value as Task['priority'])}
+                style={inputStyle(false)}
+              >
+                {PRIORITY_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </Field>
+          </div>
+
+          <Field label="Assignee">
+            <select
+              value={assigneeId ?? ''}
+              onChange={(e) => setAssigneeId(e.target.value ? Number(e.target.value) : null)}
+              style={inputStyle(false)}
+            >
+              <option value="">Unassigned</option>
+              {users.map((u) => (
+                <option key={u.id} value={u.id}>{u.name}</option>
+              ))}
+            </select>
+          </Field>
+
+          <Field label="Labels">
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', minHeight: '32px' }}>
+              {labels.map((l) => {
+                const selected = selectedLabelIds.includes(l.id)
+                return (
+                  <button
+                    key={l.id}
+                    type="button"
+                    onClick={() => toggleLabel(l.id)}
+                    style={{
+                      background: selected ? l.color : 'transparent',
+                      color: selected ? '#fff' : 'var(--color-text)',
+                      border: `2px solid ${l.color}`,
+                      borderRadius: '12px',
+                      padding: '2px 10px',
+                      fontSize: '12px',
+                      cursor: 'pointer',
+                      fontWeight: selected ? 600 : 400,
+                    }}
+                  >
+                    {l.name}
+                  </button>
+                )
+              })}
+            </div>
+          </Field>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '24px' }}>
+            <button type="button" onClick={onClose} style={secondaryBtnStyle}>
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={createTask.isPending}
+              style={primaryBtnStyle}
+            >
+              {createTask.isPending ? 'Creating…' : 'Create Task'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
+  return (
+    <div style={{ marginBottom: '14px' }}>
+      <label style={{ display: 'block', fontSize: '12px', fontWeight: 500, marginBottom: '4px', color: 'var(--color-text-muted)' }}>
+        {label}{required && <span style={{ color: '#ef4444', marginLeft: '2px' }}>*</span>}
+      </label>
+      {children}
+    </div>
+  )
+}
+
+function inputStyle(error: boolean): React.CSSProperties {
+  return {
+    width: '100%',
+    padding: '7px 10px',
+    border: `1px solid ${error ? '#ef4444' : 'var(--color-border)'}`,
+    borderRadius: '6px',
+    fontSize: '14px',
+    outline: 'none',
+    background: 'var(--color-surface)',
+    color: 'var(--color-text)',
+    fontFamily: 'inherit',
+  }
+}
+
+const primaryBtnStyle: React.CSSProperties = {
+  background: 'var(--color-accent)',
+  color: '#fff',
+  border: 'none',
+  borderRadius: '6px',
+  padding: '8px 18px',
+  fontSize: '14px',
+  fontWeight: 500,
+  cursor: 'pointer',
+}
+
+const secondaryBtnStyle: React.CSSProperties = {
+  background: 'transparent',
+  color: 'var(--color-text)',
+  border: '1px solid var(--color-border)',
+  borderRadius: '6px',
+  padding: '8px 18px',
+  fontSize: '14px',
+  cursor: 'pointer',
+}

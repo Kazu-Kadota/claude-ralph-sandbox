@@ -15,6 +15,16 @@ Started: Fri Mar 27 19:27:13 PDT 2026
 
 ---
 
+## 2026-03-27 - US-005
+- What was implemented: "New Task" button in toolbar, TaskModal component with all required fields (title, description, status, priority, assignee, labels multi-select), inline title validation, Escape/close-button dismiss, POST /tasks on submit with query invalidation
+- Files changed: client/src/types.ts (new), client/src/api/tasks.ts (new), client/src/api/users.ts (new), client/src/api/labels.ts (new), client/src/components/TaskModal.tsx (new), client/src/components/Layout.tsx (toolbar prop added), client/src/App.tsx (modal state + task list)
+- **Learnings for future iterations:**
+  - useMutation from TanStack Query v5 uses `mutateAsync` for awaiting; `isPending` not `isLoading`
+  - Label multi-select uses toggle buttons with color border; selected = filled background
+  - Layout accepts optional `toolbar` ReactNode slot for flexible header content
+  - Browser testing not available — manual verification needed
+---
+
 ## 2026-03-27 - US-004
 - What was implemented: Vite + React + TypeScript client scaffold in client/ directory with TanStack Query, fetch-based API client, base Layout component with toolbar showing "TaskBoard", global CSS with design tokens
 - Files changed: client/package.json, client/tsconfig.json, client/vite.config.ts, client/index.html, client/.gitignore, client/src/vite-env.d.ts, client/src/main.tsx, client/src/App.tsx, client/src/index.css, client/src/api/client.ts, client/src/components/Layout.tsx

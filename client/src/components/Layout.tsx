@@ -2,9 +2,10 @@ import type { ReactNode } from 'react'
 
 interface LayoutProps {
   children: ReactNode
+  toolbar?: ReactNode
 }
 
-export function Layout({ children }: LayoutProps) {
+export function Layout({ children, toolbar }: LayoutProps) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <header
@@ -15,6 +16,7 @@ export function Layout({ children }: LayoutProps) {
           height: '56px',
           display: 'flex',
           alignItems: 'center',
+          justifyContent: 'space-between',
           flexShrink: 0,
         }}
       >
@@ -27,6 +29,7 @@ export function Layout({ children }: LayoutProps) {
         >
           TaskBoard
         </span>
+        {toolbar && <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>{toolbar}</div>}
       </header>
       <main style={{ flex: 1, overflow: 'auto' }}>{children}</main>
     </div>
