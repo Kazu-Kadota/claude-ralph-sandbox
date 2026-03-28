@@ -13,6 +13,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import type { Task } from '../types'
 import { TASKS_KEY, useUpdateTask } from '../api/tasks'
+import { TaskModal } from './TaskModal'
 
 const COLUMNS: { id: Task['status']; label: string }[] = [
   { id: 'todo', label: 'To Do' },
@@ -40,9 +41,10 @@ function getInitials(name: string): string {
 interface TaskCardProps {
   task: Task
   isDragging?: boolean
+  onEdit?: (task: Task) => void
 }
 
-function TaskCard({ task, isDragging }: TaskCardProps) {
+function TaskCard({ task, isDragging, onEdit }: TaskCardProps) {
   const { attributes, listeners, setNodeRef, transform } = useDraggable({
     id: task.id,
   })
@@ -61,7 +63,13 @@ function TaskCard({ task, isDragging }: TaskCardProps) {
   }
 
   return (
-    <div ref={setNodeRef} style={style} {...listeners} {...attributes}>
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...listeners}
+      {...attributes}
+      onClick={() => onEdit?.(task)}
+    >
       <div style={{ fontWeight: 600, fontSize: '14px', marginBottom: '6px' }}>
         {task.title}
       </div>
@@ -124,9 +132,10 @@ interface ColumnProps {
   status: Task['status']
   label: string
   tasks: Task[]
+  onEditTask: (task: Task) => void
 }
 
-function Column({ status, label, tasks }: ColumnProps) {
+function Column({ status, label, tasks, onEditTask }: ColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: status })
 
   return (
@@ -191,7 +200,7 @@ function Column({ status, label, tasks }: ColumnProps) {
             No tasks here
           </p>
         ) : (
-          tasks.map((task) => <TaskCard key={task.id} task={task} />)
+          tasks.map((task) => <TaskCard key={task.id} task={task} onEdit={onEditTask} />)
         )}
       </div>
     </div>
@@ -204,6 +213,7 @@ interface KanbanBoardProps {
 
 export function KanbanBoard({ tasks }: KanbanBoardProps) {
   const [activeTask, setActiveTask] = useState<Task | null>(null)
+  const [editTask, setEditTask] = useState<Task | null>(null)
   const updateTask = useUpdateTask()
   const qc = useQueryClient()
 
@@ -243,24 +253,35 @@ export function KanbanBoard({ tasks }: KanbanBoardProps) {
   )
 
   return (
-    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-      <div
-        style={{
-          display: 'flex',
-          gap: '16px',
-          padding: '24px',
-          overflowX: 'auto',
-          alignItems: 'flex-start',
-          height: '100%',
-        }}
-      >
-        {COLUMNS.map((col) => (
-          <Column key={col.id} status={col.id} label={col.label} tasks={tasksByStatus[col.id]} />
-        ))}
-      </div>
-      <DragOverlay>
-        {activeTask ? <TaskCard task={activeTask} isDragging /> : null}
-      </DragOverlay>
-    </DndContext>
+    <>
+      <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+        <div
+          style={{
+            display: 'flex',
+            gap: '16px',
+            padding: '24px',
+            overflowX: 'auto',
+            alignItems: 'flex-start',
+            height: '100%',
+          }}
+        >
+          {COLUMNS.map((col) => (
+            <Column
+              key={col.id}
+              status={col.id}
+              label={col.label}
+              tasks={tasksByStatus[col.id]}
+              onEditTask={setEditTask}
+            />
+          ))}
+        </div>
+        <DragOverlay>
+          {activeTask ? <TaskCard task={activeTask} isDragging /> : null}
+        </DragOverlay>
+      </DndContext>
+      {editTask && (
+        <TaskModal task={editTask} onClose={() => setEditTask(null)} />
+      )}
+    </>
   )
 }

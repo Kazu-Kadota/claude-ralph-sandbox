@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useCreateTask, useUpdateTask } from '../api/tasks'
+import { useCreateTask, useUpdateTask, useDeleteTask } from '../api/tasks'
 import { useUsers } from '../api/users'
 import { useLabels } from '../api/labels'
 import type { Task, CreateTaskInput, UpdateTaskInput } from '../types'
@@ -35,12 +35,14 @@ export function TaskModal({ onClose, task }: TaskModalProps) {
     task?.labels.map((l) => l.id) ?? []
   )
   const [titleError, setTitleError] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   const titleRef = useRef<HTMLInputElement>(null)
   const { data: users = [] } = useUsers()
   const { data: labels = [] } = useLabels()
   const createTask = useCreateTask()
   const updateTask = useUpdateTask()
+  const deleteTask = useDeleteTask()
 
   useEffect(() => {
     titleRef.current?.focus()
@@ -89,7 +91,13 @@ export function TaskModal({ onClose, task }: TaskModalProps) {
     onClose()
   }
 
-  const isPending = createTask.isPending || updateTask.isPending
+  async function handleDelete() {
+    if (!task) return
+    await deleteTask.mutateAsync(task.id)
+    onClose()
+  }
+
+  const isPending = createTask.isPending || updateTask.isPending || deleteTask.isPending
 
   return (
     <div
@@ -242,17 +250,53 @@ export function TaskModal({ onClose, task }: TaskModalProps) {
             </div>
           </Field>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '24px' }}>
-            <button type="button" onClick={onClose} style={secondaryBtnStyle}>
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isPending}
-              style={primaryBtnStyle}
-            >
-              {isPending ? (isEdit ? 'Saving…' : 'Creating…') : (isEdit ? 'Save Task' : 'Create Task')}
-            </button>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '24px' }}>
+            {isEdit && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                {confirmDelete ? (
+                  <>
+                    <span style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>
+                      Are you sure you want to delete this task?
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleDelete}
+                      disabled={isPending}
+                      style={{ ...deleteBtnStyle, opacity: isPending ? 0.6 : 1 }}
+                    >
+                      {deleteTask.isPending ? 'Deleting…' : 'Yes, delete'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      style={secondaryBtnStyle}
+                    >
+                      Cancel
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    style={deleteBtnStyle}
+                  >
+                    Delete
+                  </button>
+                )}
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: '8px', marginLeft: 'auto' }}>
+              <button type="button" onClick={onClose} style={secondaryBtnStyle}>
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isPending}
+                style={primaryBtnStyle}
+              >
+                {isPending && !deleteTask.isPending ? (isEdit ? 'Saving…' : 'Creating…') : (isEdit ? 'Save Task' : 'Create Task')}
+              </button>
+            </div>
           </div>
         </form>
       </div>
@@ -293,6 +337,16 @@ const primaryBtnStyle: React.CSSProperties = {
   padding: '8px 18px',
   fontSize: '14px',
   fontWeight: 500,
+  cursor: 'pointer',
+}
+
+const deleteBtnStyle: React.CSSProperties = {
+  background: 'transparent',
+  color: '#ef4444',
+  border: '1px solid #ef4444',
+  borderRadius: '6px',
+  padding: '8px 18px',
+  fontSize: '14px',
   cursor: 'pointer',
 }
 

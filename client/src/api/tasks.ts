@@ -27,3 +27,11 @@ export function useUpdateTask() {
     onSuccess: () => qc.invalidateQueries({ queryKey: TASKS_KEY }),
   })
 }
+
+export function useDeleteTask() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api.delete(`/tasks/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: TASKS_KEY }),
+  })
+}
