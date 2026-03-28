@@ -2,6 +2,16 @@
 Started: Fri Mar 27 19:27:13 PDT 2026
 ---
 
+## 2026-03-27 - US-011
+- What was implemented: Inline label creation in TaskModal. Added `useCreateLabel` mutation to labels.ts that calls POST /labels and invalidates the labels query. Added `LABEL_PALETTE` of 8 colors. TaskModal now has a text input below the label chips — pressing Enter creates the label via the API, auto-assigns the next palette color, and immediately selects the new label on the task.
+- Files changed: client/src/api/labels.ts (added useCreateLabel mutation), client/src/components/TaskModal.tsx (added LABEL_PALETTE, newLabelInput state, handleNewLabelKeyDown, inline input in Labels field)
+- **Learnings for future iterations:**
+  - Color auto-assignment uses `labels.length % LABEL_PALETTE.length` — picks from palette based on current count of all labels
+  - After creating a label, the new label's id is immediately added to selectedLabelIds so it appears selected
+  - The inline input uses `onKeyDown` with `e.preventDefault()` on Enter to avoid form submission
+  - Browser testing not available — manual verification needed
+---
+
 ## 2026-03-27 - US-010
 - What was implemented: Priority badges with semantic colors. Kanban cards and ListView already had colored priority badges. Added `PRIORITY_COLORS` constant and replaced the plain Priority `<select>` in TaskModal with colored toggle buttons — each option renders as a styled button with its semantic color (border + text when unselected, filled when selected).
 - Files changed: client/src/components/TaskModal.tsx (added PRIORITY_COLORS, replaced select with color toggle buttons)
