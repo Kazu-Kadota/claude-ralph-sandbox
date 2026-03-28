@@ -1,5 +1,7 @@
 import express, { Request, Response } from 'express';
 import tasksRouter from './routes/tasks';
+import labelsRouter from './routes/labels';
+import usersRouter from './routes/users';
 
 const app = express();
 const PORT = 3001;
@@ -12,6 +14,8 @@ app.get('/health', (_req: Request, res: Response) => {
 });
 
 app.use('/tasks', tasksRouter);
+app.use('/labels', labelsRouter);
+app.use('/users', usersRouter);
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
