@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useCreateTask, useUpdateTask, useDeleteTask } from '../api/tasks'
 import { useUsers } from '../api/users'
-import { useLabels } from '../api/labels'
+import { useLabels, useCreateLabel } from '../api/labels'
 import type { Task, CreateTaskInput, UpdateTaskInput } from '../types'
 
 interface TaskModalProps {
@@ -21,6 +21,11 @@ const PRIORITY_OPTIONS: { value: Task['priority']; label: string }[] = [
   { value: 'high', label: 'High' },
   { value: 'medium', label: 'Medium' },
   { value: 'low', label: 'Low' },
+]
+
+const LABEL_PALETTE = [
+  '#6366f1', '#ec4899', '#f59e0b', '#10b981',
+  '#3b82f6', '#ef4444', '#8b5cf6', '#14b8a6',
 ]
 
 const PRIORITY_COLORS: Record<Task['priority'], string> = {
@@ -43,6 +48,7 @@ export function TaskModal({ onClose, task }: TaskModalProps) {
   )
   const [titleError, setTitleError] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [newLabelInput, setNewLabelInput] = useState('')
 
   const titleRef = useRef<HTMLInputElement>(null)
   const { data: users = [] } = useUsers()
@@ -50,6 +56,7 @@ export function TaskModal({ onClose, task }: TaskModalProps) {
   const createTask = useCreateTask()
   const updateTask = useUpdateTask()
   const deleteTask = useDeleteTask()
+  const createLabel = useCreateLabel()
 
   useEffect(() => {
     titleRef.current?.focus()
@@ -59,6 +66,17 @@ export function TaskModal({ onClose, task }: TaskModalProps) {
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [onClose])
+
+  async function handleNewLabelKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key !== 'Enter') return
+    e.preventDefault()
+    const name = newLabelInput.trim()
+    if (!name) return
+    const color = LABEL_PALETTE[labels.length % LABEL_PALETTE.length]
+    const created = await createLabel.mutateAsync({ name, color })
+    setSelectedLabelIds((prev) => [...prev, created.id])
+    setNewLabelInput('')
+  }
 
   function toggleLabel(id: number) {
     setSelectedLabelIds((prev) =>
@@ -104,7 +122,7 @@ export function TaskModal({ onClose, task }: TaskModalProps) {
     onClose()
   }
 
-  const isPending = createTask.isPending || updateTask.isPending || deleteTask.isPending
+  const isPending = createTask.isPending || updateTask.isPending || deleteTask.isPending || createLabel.isPending
 
   return (
     <div
@@ -273,6 +291,14 @@ export function TaskModal({ onClose, task }: TaskModalProps) {
                 )
               })}
             </div>
+            <input
+              type="text"
+              value={newLabelInput}
+              onChange={(e) => setNewLabelInput(e.target.value)}
+              onKeyDown={handleNewLabelKeyDown}
+              placeholder="Type a label name and press Enter to create"
+              style={{ ...inputStyle(false), marginTop: '6px', fontSize: '12px' }}
+            />
           </Field>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '24px' }}>
