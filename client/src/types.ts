@@ -31,3 +31,12 @@ export interface CreateTaskInput {
   assignee_id?: number | null
   label_ids?: number[]
 }
+
+export interface UpdateTaskInput {
+  title?: string
+  description?: string | null
+  status?: Task['status']
+  priority?: Task['priority']
+  assignee_id?: number | null
+  label_ids?: number[]
+}

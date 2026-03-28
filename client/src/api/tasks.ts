@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
-import type { Task, CreateTaskInput } from '../types'
+import type { Task, CreateTaskInput, UpdateTaskInput } from '../types'
 
 export const TASKS_KEY = ['tasks'] as const
 
@@ -15,6 +15,15 @@ export function useCreateTask() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (input: CreateTaskInput) => api.post<Task>('/tasks', input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: TASKS_KEY }),
+  })
+}
+
+export function useUpdateTask() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: number; input: UpdateTaskInput }) =>
+      api.patch<Task>(`/tasks/${id}`, input),
     onSuccess: () => qc.invalidateQueries({ queryKey: TASKS_KEY }),
   })
 }
