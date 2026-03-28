@@ -8,7 +8,21 @@ Started: Fri Mar 27 19:27:13 PDT 2026
 - Run db:migrate then db:seed to initialize — seed is idempotent (clears before re-inserting)
 - TypeScript strict mode; use `import type` for type-only imports
 - Express server on port 3001; frontend will be on port 5173
+- Client uses Vite + React 18 + TypeScript; always include `src/vite-env.d.ts` (/// <reference types="vite/client" />) for import.meta.env types
+- TanStack Query (react-query v5) is the server state library — wrap app in QueryClientProvider in main.tsx
+- API client in client/src/api/client.ts — uses fetch, returns unwrapped data or throws on error
+- CSS variables defined in index.css for colors/spacing; use var(--color-*) throughout
 
+---
+
+## 2026-03-27 - US-004
+- What was implemented: Vite + React + TypeScript client scaffold in client/ directory with TanStack Query, fetch-based API client, base Layout component with toolbar showing "TaskBoard", global CSS with design tokens
+- Files changed: client/package.json, client/tsconfig.json, client/vite.config.ts, client/index.html, client/.gitignore, client/src/vite-env.d.ts, client/src/main.tsx, client/src/App.tsx, client/src/index.css, client/src/api/client.ts, client/src/components/Layout.tsx
+- **Learnings for future iterations:**
+  - Must include `src/vite-env.d.ts` with `/// <reference types="vite/client" />` for import.meta.env to typecheck
+  - TanStack Query v5 API: `useQuery({ queryKey, queryFn })` — no options changes needed from v4 for basic use
+  - CSS variables in :root in index.css provide design tokens; prefer var() over hardcoded values
+  - Browser testing not available — manual verification needed for UI stories
 ---
 
 ## 2026-03-27 - US-003
