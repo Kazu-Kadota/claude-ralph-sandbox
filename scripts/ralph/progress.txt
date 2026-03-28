@@ -31,6 +31,18 @@ Started: Fri Mar 27 19:27:13 PDT 2026
   - Browser testing not available — manual verification needed
 ---
 
+## 2026-03-27 - US-012
+- What was implemented: Filter bar above the board/list with three dropdowns (Status, Priority, Label). Active filters shown as dismissible chips below the dropdowns. "Clear all" button resets all filters. Filter state synced to URL query params (?status=todo&priority=high&label=3) via window.history.pushState. Filters initialized from URL on mount. AND logic applied — all selected filters must match.
+- Files changed: client/src/components/FilterBar.tsx (new), client/src/App.tsx (added FilterBar, filter state, URL sync, filtered tasks)
+- **Learnings for future iterations:**
+  - No react-router-dom installed — used native URLSearchParams + window.history.pushState for URL sync
+  - useState lazy initializer reads URL params on mount: `useState(readFiltersFromUrl)`
+  - FilterBar exports `Filters` type for App.tsx to import
+  - Label filter uses label ID (as string) in URL param `label`; display name resolved from labels array
+  - Filtered tasks passed to both KanbanBoard and ListView — filter logic lives in App.tsx
+  - Browser testing not available — manual verification needed
+---
+
 ## Codebase Patterns
 - Server uses better-sqlite3 (synchronous) not async sqlite — all DB calls are synchronous
 - DB file lives at server/data/tasks.db (excluded from git via .gitignore)
