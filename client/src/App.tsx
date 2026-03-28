@@ -9,7 +9,10 @@ type View = 'board' | 'list'
 
 export function App() {
   const [showModal, setShowModal] = useState(false)
-  const [view, setView] = useState<View>('board')
+  const [view, setView] = useState<View>(() => {
+    const saved = localStorage.getItem('taskboard_view')
+    return saved === 'list' ? 'list' : 'board'
+  })
   const { data: tasks = [] } = useTasks()
 
   return (
@@ -17,7 +20,7 @@ export function App() {
       toolbar={
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <button
-            onClick={() => setView('board')}
+            onClick={() => { setView('board'); localStorage.setItem('taskboard_view', 'board') }}
             title="Board view"
             style={{
               background: view === 'board' ? 'var(--color-accent)' : 'transparent',
@@ -32,7 +35,7 @@ export function App() {
             ⊞
           </button>
           <button
-            onClick={() => setView('list')}
+            onClick={() => { setView('list'); localStorage.setItem('taskboard_view', 'list') }}
             title="List view"
             style={{
               background: view === 'list' ? 'var(--color-accent)' : 'transparent',
