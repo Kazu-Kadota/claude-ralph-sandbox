@@ -2,6 +2,15 @@
 Started: Fri Mar 27 19:27:13 PDT 2026
 ---
 
+## 2026-03-27 - US-010
+- What was implemented: Priority badges with semantic colors. Kanban cards and ListView already had colored priority badges. Added `PRIORITY_COLORS` constant and replaced the plain Priority `<select>` in TaskModal with colored toggle buttons — each option renders as a styled button with its semantic color (border + text when unselected, filled when selected).
+- Files changed: client/src/components/TaskModal.tsx (added PRIORITY_COLORS, replaced select with color toggle buttons)
+- **Learnings for future iterations:**
+  - Kanban and ListView both already defined their own local PRIORITY_COLORS — a shared utility file could consolidate this in future
+  - Native `<select>` can't show per-option colors; use toggle buttons instead for color-coded choices
+  - Browser testing not available — manual verification needed
+---
+
 ## 2026-03-27 - US-009
 - What was implemented: Edit modal for Kanban cards (clicking a card opens TaskModal in edit mode). Delete button with confirmation prompt in TaskModal ("Are you sure you want to delete this task?"). useDeleteTask mutation calls DELETE /tasks/:id and invalidates query. KanbanBoard manages editTask state internally (same pattern as ListView).
 - Files changed: client/src/api/tasks.ts (added useDeleteTask), client/src/components/TaskModal.tsx (delete button + confirmation, useDeleteTask), client/src/components/KanbanBoard.tsx (onClick on TaskCard, editTask state, TaskModal import)
