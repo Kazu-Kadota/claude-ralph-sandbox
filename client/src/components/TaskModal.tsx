@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { useCreateTask } from '../api/tasks'
+import { useCreateTask, useUpdateTask } from '../api/tasks'
 import { useUsers } from '../api/users'
 import { useLabels } from '../api/labels'
-import type { Task, CreateTaskInput } from '../types'
+import type { Task, CreateTaskInput, UpdateTaskInput } from '../types'
 
 interface TaskModalProps {
   onClose: () => void
+  task?: Task
 }
 
 const STATUS_OPTIONS: { value: Task['status']; label: string }[] = [
@@ -22,19 +23,24 @@ const PRIORITY_OPTIONS: { value: Task['priority']; label: string }[] = [
   { value: 'low', label: 'Low' },
 ]
 
-export function TaskModal({ onClose }: TaskModalProps) {
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [status, setStatus] = useState<Task['status']>('todo')
-  const [priority, setPriority] = useState<Task['priority']>('medium')
-  const [assigneeId, setAssigneeId] = useState<number | null>(null)
-  const [selectedLabelIds, setSelectedLabelIds] = useState<number[]>([])
+export function TaskModal({ onClose, task }: TaskModalProps) {
+  const isEdit = !!task
+
+  const [title, setTitle] = useState(task?.title ?? '')
+  const [description, setDescription] = useState(task?.description ?? '')
+  const [status, setStatus] = useState<Task['status']>(task?.status ?? 'todo')
+  const [priority, setPriority] = useState<Task['priority']>(task?.priority ?? 'medium')
+  const [assigneeId, setAssigneeId] = useState<number | null>(task?.assignee_id ?? null)
+  const [selectedLabelIds, setSelectedLabelIds] = useState<number[]>(
+    task?.labels.map((l) => l.id) ?? []
+  )
   const [titleError, setTitleError] = useState('')
 
   const titleRef = useRef<HTMLInputElement>(null)
   const { data: users = [] } = useUsers()
   const { data: labels = [] } = useLabels()
   const createTask = useCreateTask()
+  const updateTask = useUpdateTask()
 
   useEffect(() => {
     titleRef.current?.focus()
@@ -58,17 +64,32 @@ export function TaskModal({ onClose }: TaskModalProps) {
       titleRef.current?.focus()
       return
     }
-    const input: CreateTaskInput = {
-      title: title.trim(),
-      description: description.trim() || undefined,
-      status,
-      priority,
-      assignee_id: assigneeId,
-      label_ids: selectedLabelIds,
+
+    if (isEdit && task) {
+      const input: UpdateTaskInput = {
+        title: title.trim(),
+        description: description.trim() || null,
+        status,
+        priority,
+        assignee_id: assigneeId,
+        label_ids: selectedLabelIds,
+      }
+      await updateTask.mutateAsync({ id: task.id, input })
+    } else {
+      const input: CreateTaskInput = {
+        title: title.trim(),
+        description: description.trim() || undefined,
+        status,
+        priority,
+        assignee_id: assigneeId,
+        label_ids: selectedLabelIds,
+      }
+      await createTask.mutateAsync(input)
     }
-    await createTask.mutateAsync(input)
     onClose()
   }
+
+  const isPending = createTask.isPending || updateTask.isPending
 
   return (
     <div
@@ -105,7 +126,9 @@ export function TaskModal({ onClose }: TaskModalProps) {
             marginBottom: '20px',
           }}
         >
-          <h2 style={{ fontSize: '16px', fontWeight: 600 }}>New Task</h2>
+          <h2 style={{ fontSize: '16px', fontWeight: 600 }}>
+            {isEdit ? 'Edit Task' : 'New Task'}
+          </h2>
           <button
             onClick={onClose}
             aria-label="Close"
@@ -145,7 +168,7 @@ export function TaskModal({ onClose }: TaskModalProps) {
 
           <Field label="Description">
             <textarea
-              value={description}
+              value={description ?? ''}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Optional description"
               rows={3}
@@ -225,10 +248,10 @@ export function TaskModal({ onClose }: TaskModalProps) {
             </button>
             <button
               type="submit"
-              disabled={createTask.isPending}
+              disabled={isPending}
               style={primaryBtnStyle}
             >
-              {createTask.isPending ? 'Creating…' : 'Create Task'}
+              {isPending ? (isEdit ? 'Saving…' : 'Creating…') : (isEdit ? 'Save Task' : 'Create Task')}
             </button>
           </div>
         </form>
