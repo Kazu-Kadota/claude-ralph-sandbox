@@ -2,6 +2,16 @@
 Started: Fri Mar 27 19:27:13 PDT 2026
 ---
 
+## 2026-03-27 - US-009
+- What was implemented: Edit modal for Kanban cards (clicking a card opens TaskModal in edit mode). Delete button with confirmation prompt in TaskModal ("Are you sure you want to delete this task?"). useDeleteTask mutation calls DELETE /tasks/:id and invalidates query. KanbanBoard manages editTask state internally (same pattern as ListView).
+- Files changed: client/src/api/tasks.ts (added useDeleteTask), client/src/components/TaskModal.tsx (delete button + confirmation, useDeleteTask), client/src/components/KanbanBoard.tsx (onClick on TaskCard, editTask state, TaskModal import)
+- **Learnings for future iterations:**
+  - dnd-kit cards with PointerSensor(distance:5) still fire onClick for true clicks — the activation constraint prevents accidental drags but doesn't swallow click events
+  - KanbanBoard manages its own editTask state (same self-contained pattern as ListView)
+  - Delete confirmation uses inline state (confirmDelete boolean) rather than a separate dialog component
+  - Browser testing not available — manual verification needed
+---
+
 ## Codebase Patterns
 - Server uses better-sqlite3 (synchronous) not async sqlite — all DB calls are synchronous
 - DB file lives at server/data/tasks.db (excluded from git via .gitignore)
@@ -17,6 +27,15 @@ Started: Fri Mar 27 19:27:13 PDT 2026
 - Priority colors: urgent=#ef4444, high=#f97316, medium=#3b82f6, low=#9ca3af (consistent across board/list/forms)
 - TaskModal accepts optional `task?: Task` for edit mode — pre-fills all fields, calls useUpdateTask instead of useCreateTask
 
+---
+
+## 2026-03-27 - US-008
+- What was implemented: localStorage persistence for view toggle. `view` state initializes from `localStorage.getItem('taskboard_view')` and both toggle buttons save to `taskboard_view` key on click. Toggle buttons and visual highlight were already in place from US-007.
+- Files changed: client/src/App.tsx (localStorage init + save on toggle)
+- **Learnings for future iterations:**
+  - useState lazy initializer `useState(() => ...)` is the right pattern for reading localStorage on mount without SSR issues
+  - The `taskboard_view` key stores `'board'` or `'list'`; default is `'board'`
+  - Browser testing not available — manual verification needed
 ---
 
 ## 2026-03-27 - US-007
