@@ -1,0 +1,210 @@
+{
+  "project": "MinimalistTaskManager",
+  "branchName": "ralph/minimalist-task-manager",
+  "description": "A lightweight Kanban/list task manager with REST API, drag-and-drop, filters, and labels",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Backend setup: Express server, SQLite schema, and seed data",
+      "description": "As a developer, I need the backend foundation — an Express server with SQLite database, all required tables, and seed data — so subsequent stories can build on a stable data layer.",
+      "acceptanceCriteria": [
+        "Node/Express app with scripts: `dev` (nodemon), `start`, `db:migrate`, `db:seed`",
+        "`tasks` table: id, title, description, status (todo|in_progress|in_review|done), priority (urgent|high|medium|low default medium), assignee_id (nullable FK), created_at, updated_at",
+        "`users` table: id, name, email, created_at",
+        "`labels` table: id, name, color (hex), created_at",
+        "`task_labels` join table: task_id, label_id (composite PK)",
+        "Seed script inserts 3 sample users, 5 labels, and 8 tasks in various statuses",
+        "Running `npm run db:migrate && npm run db:seed` succeeds without errors",
+        "Typecheck passes"
+      ],
+      "priority": 1,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-002",
+      "title": "Backend API: Tasks CRUD endpoints",
+      "description": "As a developer, I need REST endpoints for tasks so the frontend can create, read, update, and delete tasks.",
+      "acceptanceCriteria": [
+        "GET /tasks returns all tasks with their labels and assignee; supports query params: status, priority, label_id",
+        "POST /tasks creates a task; requires title; returns 201 with created task",
+        "PATCH /tasks/:id updates any task field; returns updated task",
+        "DELETE /tasks/:id deletes task and its task_labels rows; returns 204",
+        "All responses use envelope `{ data: ..., error: null }` or `{ data: null, error: '...' }`",
+        "Invalid task ID returns 404 with error envelope",
+        "Missing required title returns 400 with error envelope",
+        "Typecheck passes"
+      ],
+      "priority": 2,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-003",
+      "title": "Backend API: Labels and Users endpoints",
+      "description": "As a developer, I need REST endpoints for labels and users so the frontend can display and manage them.",
+      "acceptanceCriteria": [
+        "GET /labels returns all labels",
+        "POST /labels creates a label with name and color; returns 201",
+        "DELETE /labels/:id deletes label and its task_labels rows; returns 204",
+        "GET /users returns all users",
+        "POST /users creates a user with name and email; returns 201",
+        "All responses use the same `{ data, error }` envelope",
+        "Typecheck passes"
+      ],
+      "priority": 3,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-004",
+      "title": "Frontend scaffold: React + Vite app with API client and base layout",
+      "description": "As a developer, I need a React frontend scaffold with routing, an API client, and base layout so subsequent stories can add UI features.",
+      "acceptanceCriteria": [
+        "Vite + React app in `client/` directory with scripts: `dev` (port 5173), `build`, `typecheck`",
+        "TanStack Query (react-query) configured at app root for server state",
+        "Axios or fetch-based API client in `client/src/api/` with base URL pointing to backend (default http://localhost:3001)",
+        "Base layout: top toolbar with app title `TaskBoard` on the left; content area fills remaining height",
+        "Global CSS: white/light-gray background (#f5f5f5), one accent color (#4f46e5 indigo), font Inter or system-ui",
+        "Running `npm run dev` in client/ starts the app without errors",
+        "Typecheck passes"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-005",
+      "title": "Create task modal with form validation",
+      "description": "As a user, I want to quickly create a task from a modal so I can capture work without friction.",
+      "acceptanceCriteria": [
+        "\"New Task\" button visible in the toolbar at all times",
+        "Clicking it opens a modal with fields: title (text input, required), description (textarea, optional), status (select), priority (select, default Medium), assignee (select from users), labels (multi-select)",
+        "Submitting with empty title shows inline validation error `Title is required` below the input",
+        "Successful submit calls POST /tasks, closes modal, and the new task appears in the active view without full page reload",
+        "Modal can be closed with Escape key or a close button",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-006",
+      "title": "Kanban board view with drag-and-drop",
+      "description": "As a user, I want to see tasks as cards on a Kanban board and drag them between columns to update status.",
+      "acceptanceCriteria": [
+        "Board renders four columns: To Do, In Progress, In Review, Done",
+        "Each card shows: title (bold), priority badge (colored), label chips, assignee initials avatar",
+        "Columns with no tasks show a subtle placeholder text (e.g., `No tasks here`)",
+        "Cards are draggable between columns using @dnd-kit/core; dropping calls PATCH /tasks/:id with new status and updates UI optimistically",
+        "Board is the default view on first load",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-007",
+      "title": "List view with sortable columns",
+      "description": "As a user, I want a flat list view of all tasks so I can quickly scan and sort by any field.",
+      "acceptanceCriteria": [
+        "List renders a table with columns: Title, Status, Priority, Labels, Assignee, Updated",
+        "Clicking a column header sorts by that field; clicking again toggles asc/desc; active sort column shows an arrow indicator",
+        "Clicking a row opens the task edit modal (pre-filled, same modal as create but in edit mode)",
+        "Assignee cell shows initials avatar; Labels cell shows color chips",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-008",
+      "title": "Toggle between Kanban and list view with localStorage persistence",
+      "description": "As a user, I want to switch between Kanban and list views and have my choice remembered across page refreshes.",
+      "acceptanceCriteria": [
+        "Toolbar contains two icon-button toggles: a grid/board icon and a list icon",
+        "Active view button is visually highlighted",
+        "Switching view is instant (no loading state if data already fetched)",
+        "Selected view is saved to localStorage key `taskboard_view` and restored on page load",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-009",
+      "title": "Edit and delete task",
+      "description": "As a user, I want to edit or delete a task so I can keep my board accurate.",
+      "acceptanceCriteria": [
+        "Clicking a task card (Kanban) or row (list) opens an edit modal pre-filled with all current values",
+        "All fields are editable: title, description, status, priority, assignee, labels",
+        "Saving calls PATCH /tasks/:id and updates the task in-place without full reload",
+        "Modal has a Delete button that shows a confirmation prompt (`Are you sure you want to delete this task?`)",
+        "Confirming delete calls DELETE /tasks/:id and removes the task from the active view immediately",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-010",
+      "title": "Priority badges with semantic colors",
+      "description": "As a user, I want to see task priority as a colored badge so I can quickly identify what to work on first.",
+      "acceptanceCriteria": [
+        "Priority badge shown on every card (Kanban) and in Priority column (list)",
+        "Badge colors: Urgent = red (#ef4444), High = orange (#f97316), Medium = blue (#3b82f6), Low = gray (#9ca3af)",
+        "Priority is selectable in both create and edit forms with the same color indicators",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-011",
+      "title": "Labels: create inline and display as color chips",
+      "description": "As a user, I want to create labels inline when editing a task and see them as colored chips on cards.",
+      "acceptanceCriteria": [
+        "Label field in create/edit modal shows existing labels as selectable chips",
+        "User can type a new label name and press Enter to create it; color is auto-assigned from a preset palette of 8 colors",
+        "Multiple labels can be added to a single task",
+        "Labels shown as small colored chips on Kanban cards and in list view Labels column",
+        "POST /labels is called when a new label is created inline",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-012",
+      "title": "Filter bar with URL persistence",
+      "description": "As a user, I want to filter tasks by status, priority, and label so I can focus on a subset of work.",
+      "acceptanceCriteria": [
+        "Filter bar appears above the board/list with three dropdowns: Status, Priority, Label",
+        "Multiple filters active simultaneously (AND logic — passes all selected filters)",
+        "Each active filter shown as a dismissible chip below the dropdowns",
+        "\"Clear all\" button resets to unfiltered view",
+        "Active filters are reflected in URL query params (e.g., ?status=todo&priority=high) so the view is bookmarkable",
+        "Filter state applies to both Kanban and list views",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 12,
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}

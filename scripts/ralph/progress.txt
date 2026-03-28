@@ -1,0 +1,43 @@
+# Ralph Progress Log
+Started: Fri Mar 27 19:27:13 PDT 2026
+---
+
+## Codebase Patterns
+- Server uses better-sqlite3 (synchronous) not async sqlite — all DB calls are synchronous
+- DB file lives at server/data/tasks.db (excluded from git via .gitignore)
+- Run db:migrate then db:seed to initialize — seed is idempotent (clears before re-inserting)
+- TypeScript strict mode; use `import type` for type-only imports
+- Express server on port 3001; frontend will be on port 5173
+
+---
+
+## 2026-03-27 - US-003
+- What was implemented: Labels and Users REST endpoints (GET /labels, POST /labels, DELETE /labels/:id, GET /users, POST /users) with `{ data, error }` envelope
+- Files changed: server/src/routes/labels.ts (new), server/src/routes/users.ts (new), server/src/index.ts (mount routers)
+- **Learnings for future iterations:**
+  - labels.ts manually deletes task_labels rows before deleting a label (no CASCADE on label FK side)
+  - Follow same one-file-per-resource pattern in server/src/routes/
+  - Mount each router in index.ts with `app.use('/resource', router)`
+---
+
+## 2026-03-27 - US-002
+- What was implemented: Tasks CRUD REST endpoints (GET /tasks, POST /tasks, PATCH /tasks/:id, DELETE /tasks/:id) with query filtering, label association, and `{ data, error }` envelope
+- Files changed: server/src/routes/tasks.ts (new), server/src/index.ts (mount router)
+- **Learnings for future iterations:**
+  - Routes are in server/src/routes/ — create one file per resource
+  - Mount routes in index.ts with `app.use('/resource', router)`
+  - Use `db.prepare(...).all(...params)` with spread for dynamic WHERE clauses in better-sqlite3
+  - ON DELETE CASCADE on task_labels means deleting a task auto-removes its labels rows
+  - Helper `getTaskWithDetails(id)` in tasks.ts joins labels and assignee — reuse pattern for labels/users routes
+---
+
+## 2026-03-27 - US-001
+- What was implemented: Express server, SQLite schema (users/labels/tasks/task_labels), migration script, seed script with 3 users / 5 labels / 8 tasks
+- Files changed: server/package.json, server/tsconfig.json, server/src/index.ts, server/src/db.ts, server/src/migrate.ts, server/src/seed.ts, server/.gitignore
+- **Learnings for future iterations:**
+  - better-sqlite3 is synchronous — no async/await needed for DB queries
+  - Foreign keys must be enabled explicitly: `db.pragma('foreign_keys = ON')`
+  - task_labels uses composite PK and ON DELETE CASCADE for both FKs
+  - node_modules and data/ must be gitignored before first commit
+  - No git identity configured by default — run `git config user.email/name` before first commit
+---
