@@ -12,7 +12,21 @@ Started: Fri Mar 27 19:27:13 PDT 2026
 - TanStack Query (react-query v5) is the server state library — wrap app in QueryClientProvider in main.tsx
 - API client in client/src/api/client.ts — uses fetch, returns unwrapped data or throws on error
 - CSS variables defined in index.css for colors/spacing; use var(--color-*) throughout
+- @dnd-kit/core for drag-and-drop: use DndContext + useDraggable + useDroppable; PointerSensor with distance:5 activationConstraint prevents accidental drags
+- Optimistic updates with qc.setQueryData before mutate; invalidateQueries in onSuccess to sync server state
+- Priority colors: urgent=#ef4444, high=#f97316, medium=#3b82f6, low=#9ca3af (consistent across board/list/forms)
 
+---
+
+## 2026-03-27 - US-006
+- What was implemented: Kanban board with 4 columns (To Do/In Progress/In Review/Done), task cards with title, priority badge, label chips, assignee initials avatar, drag-and-drop between columns using @dnd-kit/core with optimistic updates calling PATCH /tasks/:id
+- Files changed: client/package.json (added @dnd-kit/core), client/src/types.ts (added UpdateTaskInput), client/src/api/tasks.ts (added useUpdateTask), client/src/components/KanbanBoard.tsx (new), client/src/App.tsx (replaced list with KanbanBoard)
+- **Learnings for future iterations:**
+  - @dnd-kit/core v6 API: DndContext wraps board, useDraggable on cards (id=task.id), useDroppable on columns (id=status string)
+  - DragOverlay renders a floating copy of the dragged card — keeps original in place with opacity 0.5
+  - PointerSensor with `activationConstraint: { distance: 5 }` prevents click from triggering drag
+  - Optimistic status update: qc.setQueryData(TASKS_KEY, ...) before mutate, invalidateQueries in onSuccess
+  - Browser testing not available — manual verification needed
 ---
 
 ## 2026-03-27 - US-005
