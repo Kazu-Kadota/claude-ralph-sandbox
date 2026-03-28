@@ -23,6 +23,13 @@ const PRIORITY_OPTIONS: { value: Task['priority']; label: string }[] = [
   { value: 'low', label: 'Low' },
 ]
 
+const PRIORITY_COLORS: Record<Task['priority'], string> = {
+  urgent: '#ef4444',
+  high: '#f97316',
+  medium: '#3b82f6',
+  low: '#9ca3af',
+}
+
 export function TaskModal({ onClose, task }: TaskModalProps) {
   const isEdit = !!task
 
@@ -198,15 +205,33 @@ export function TaskModal({ onClose, task }: TaskModalProps) {
             </Field>
 
             <Field label="Priority">
-              <select
-                value={priority}
-                onChange={(e) => setPriority(e.target.value as Task['priority'])}
-                style={inputStyle(false)}
-              >
-                {PRIORITY_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </select>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                {PRIORITY_OPTIONS.map((o) => {
+                  const color = PRIORITY_COLORS[o.value]
+                  const selected = priority === o.value
+                  return (
+                    <button
+                      key={o.value}
+                      type="button"
+                      onClick={() => setPriority(o.value)}
+                      style={{
+                        background: selected ? color : 'transparent',
+                        color: selected ? '#fff' : color,
+                        border: `2px solid ${color}`,
+                        borderRadius: '6px',
+                        padding: '4px 10px',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        flex: 1,
+                        textAlign: 'center',
+                      }}
+                    >
+                      {o.label}
+                    </button>
+                  )
+                })}
+              </div>
             </Field>
           </div>
 
