@@ -15,7 +15,18 @@ Started: Fri Mar 27 19:27:13 PDT 2026
 - @dnd-kit/core for drag-and-drop: use DndContext + useDraggable + useDroppable; PointerSensor with distance:5 activationConstraint prevents accidental drags
 - Optimistic updates with qc.setQueryData before mutate; invalidateQueries in onSuccess to sync server state
 - Priority colors: urgent=#ef4444, high=#f97316, medium=#3b82f6, low=#9ca3af (consistent across board/list/forms)
+- TaskModal accepts optional `task?: Task` for edit mode — pre-fills all fields, calls useUpdateTask instead of useCreateTask
 
+---
+
+## 2026-03-27 - US-007
+- What was implemented: List view with sortable columns (Title, Status, Priority, Labels, Assignee, Updated). Clicking column headers toggles asc/desc sort with arrow indicator. Clicking a row opens TaskModal in edit mode (pre-filled). Extended TaskModal to accept optional `task` prop for edit mode using useUpdateTask. Added minimal view toggle (board/list) to App.tsx toolbar.
+- Files changed: client/src/components/TaskModal.tsx (edit mode support), client/src/components/ListView.tsx (new), client/src/App.tsx (view state + ListView)
+- **Learnings for future iterations:**
+  - TaskModal now accepts optional `task?: Task` prop — when provided, pre-fills all fields and calls PATCH instead of POST
+  - ListView uses local state for sort (field + dir); no server-side sort needed since tasks are fetched all at once
+  - Row hover handled via onMouseEnter/onMouseLeave inline handlers (no CSS class needed with inline styles)
+  - Browser testing not available — manual verification needed
 ---
 
 ## 2026-03-27 - US-006
